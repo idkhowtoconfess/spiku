@@ -1,5 +1,5 @@
 /* Spiku - prototipe untuk uji pengguna.
-   Data disimpan di database MySQL lewat API PHP (folder api/). */
+   Data disimpan di localStorage (tombol reset ada di Profil). */
 
 
 /* ==========================================================================
@@ -16,53 +16,113 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   "'": '&#39;'
 }[c]));
 
+const uid = () => Math.random().toString(36).slice(2, 9);
 
+const KEY = 'spiku_db';
+const SKEY = 'spiku_session';
 const CATS = ['Fasilitas', 'Akademik', 'Administrasi', 'Layanan kampus', 'Lainnya'];
 const STATUS = ['Menunggu', 'Diproses', 'Selesai'];
 const DEMO_CODE = '123456';
 
 
 /* ==========================================================================
-   2. Data & state (data diambil dari server lewat api/index.php)
+   2. Data & state
    ========================================================================== */
-let db = { me: null, complaints: [], posts: [], notifs: [] };
+function seed() {
+  return {
+    users: [
+      { email: 'nala@kampus.ac.id', pass: 'password123', name: 'Nala Lana' }
+    ],
 
-const me = () => db.me;
-const unread = () => db.notifs.filter(n => !n.read).length;
+    complaints: [
+      {
+        id: 'c1',
+        ticket: 'SPK01-010126',
+        by: 'x',
+        name: 'Anonim',
+        anon: true,
+        cat: 'Fasilitas',
+        text: 'Dua unit AC di kelas Ibnu Tulun (C.1.5) mati tidak bisa dinyalakan',
+        photos: ['ph', 'ph'],
+        pub: 'publik',
+        loc: 'C.1.5',
+        status: 1
+      },
+      {
+        id: 'c2',
+        ticket: 'SPK01-010226',
+        by: 'x',
+        name: 'Eiffel Nailah',
+        anon: false,
+        cat: 'Akademik',
+        text: 'Sebelumnya saya adalah mahasiswi yang masuk di kelas B, namun sewaktu ingin mengambil SKS, matakuliah untuk kelas B sebagian besar sudah penuh dan tidak bisa saya ambil lagi. Padahal sedari awal Kaprodi menyampaikan bahwa kuota kelas akan disesuaikan dengan jumlah mahasiswa.',
+        photos: [],
+        pub: 'publik',
+        loc: '',
+        status: 2
+      },
+      {
+        id: 'c3',
+        ticket: 'SPK01-271126',
+        by: 'nala@kampus.ac.id',
+        name: 'Nala Lana',
+        anon: false,
+        cat: 'Layanan kampus',
+        text: 'Wifi di perpustakaan sering terputus saat jam sibuk.',
+        photos: [],
+        pub: 'privat',
+        loc: 'Perpustakaan',
+        status: 1
+      }
+    ],
+
+    posts: [
+      {
+        id: 'p1',
+        by: 'x',
+        name: 'Nala Lana',
+        text: 'Tips lolos di kelasnya buk Mulan matkul Ilkom. Gak mau sampai ngulang akuuuu😭😭',
+        likes: ['a', 'b', 'c'],
+        replies: [
+          { id: 'r1', by: 'x', name: 'Putri Putra', text: 'Mudah aja itu, yang penting absen full aja udah bisa dapat B-', likes: [], parent: null },
+          { id: 'r2', by: 'x', name: 'Raditya Dika', text: 'Masih kurang itu bang', likes: [], parent: 'r1' },
+          { id: 'r3', by: 'x', name: 'Putri Putra', text: 'Tugas harus dikumpul tepat waktu juga sih', likes: [], parent: 'r1' }
+        ]
+      },
+      {
+        id: 'p2',
+        by: 'x',
+        name: 'Eiffel Nailah',
+        text: 'Ada yang ikut seminar Technopreneurship dari SEMA FST gak? Bagi nomor salah satu panitianya dong.',
+        likes: ['a'],
+        replies: []
+      }
+    ],
+
+    notifs: [
+      {
+        id: 'n1',
+        owner: 'nala@kampus.ac.id',
+        text: 'Balasan baru di postinganmu',
+        read: false,
+        link: '#/post/p1'
+      }
+    ]
+  };
+}
+
+let db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed();
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const getSess = () => localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY);
+const me = () => db.users.find(u => u.email === getSess());
+const unread = () => db.notifs.filter(n => n.owner === me()?.email && !n.read).length;
 
 let q = '';
 let draft = {};
 let expanded = {};
 let photos = [];
 let replyTo = null;
-
-/* Kirim aksi ke server. Selalu mengembalikan { ok, error?, ... } */
-async function api(action, data = {}) {
-  try {
-    const res = await fetch('api/index.php', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...data })
-    });
-    return await res.json();
-  } catch {
-    return { ok: false, error: 'Tidak bisa terhubung ke server. Coba lagi.' };
-  }
-}
-
-/* Ambil ulang semua data milik pengguna yang sedang login */
-async function refresh() {
-  try {
-    const res = await fetch('api/index.php?action=state', { credentials: 'same-origin' });
-    const data = await res.json();
-    if (data.ok) db = data;
-  } catch {
-    toast('Tidak bisa terhubung ke server.');
-  }
-}
-
-const fail = r => toast(r.error || 'Terjadi kesalahan. Coba lagi.');
 
 
 /* ==========================================================================
@@ -385,7 +445,7 @@ const postCard = p => `
     <div class="pt">${esc(p.text)}</div>
     <div class="act">
       <span style="display:flex;gap:6px;align-items:center">${I('message-circle')}${p.replies.length}</span>
-      <button data-act="like" data-id="${p.id}" class="${p.likes.includes(me().id) ? 'on' : ''}" aria-label="Suka">${I('thumbs-up')}${p.likes.length}</button>
+      <button data-act="like" data-id="${p.id}" class="${p.likes.includes(me().email) ? 'on' : ''}" aria-label="Suka">${I('thumbs-up')}${p.likes.length}</button>
     </div>
   </article>`;
 
@@ -422,7 +482,7 @@ const vPostBaru = () => shell(`
   </form>`);
 
 function replyHtml(r, post, child) {
-  const liked = r.likes.includes(me().id);
+  const liked = r.likes.includes(me().email);
   const n = post.replies.filter(x => x.parent === r.id).length;
 
   return `
@@ -464,7 +524,7 @@ function vPost(id) {
       <div class="pt">${esc(p.text)}</div>
       <div class="act">
         <span style="display:flex;gap:6px;align-items:center">${I('message-circle')}${p.replies.length}</span>
-        <button data-act="like" data-id="${p.id}" class="${p.likes.includes(me().id) ? 'on' : ''}" aria-label="Suka">${I('thumbs-up')}${p.likes.length}</button>
+        <button data-act="like" data-id="${p.id}" class="${p.likes.includes(me().email) ? 'on' : ''}" aria-label="Suka">${I('thumbs-up')}${p.likes.length}</button>
       </div>
 
       <button class="reply-bar" data-act="reply" data-id="">${I('plus')}Posting balasan...</button>
@@ -478,10 +538,10 @@ function vPost(id) {
    8. Layar: Notifikasi & Profil
    ========================================================================== */
 function vNotif() {
-  const ns = db.notifs;
+  const ns = db.notifs.filter(n => n.owner === me().email);
 
   const list = ns.length
-    ? ns.map(n => `
+    ? ns.slice().reverse().map(n => `
         <button class="nt ${n.read ? 'read' : ''}" data-act="notif" data-id="${n.id}">${esc(n.text)}</button>`).join('')
     : '<div class="empty">Belum ada notifikasi.</div>';
 
@@ -498,7 +558,7 @@ function vNotif() {
 
 function vProfil() {
   const u = me();
-  const mine = db.complaints.filter(c => c.by === u.id);
+  const mine = db.complaints.filter(c => c.by === u.email);
 
   const cards = mine.map(c => `
     <div class="card">
@@ -539,7 +599,9 @@ function vProfil() {
     <div class="sec">${I('square-pen')}Semua Pengaduan</div>
     ${cards || '<div class="empty" style="padding-top:10px">Kamu belum membuat pengaduan.</div>'}
 
-    <div style="height:40px"></div>`, 'profil');
+    <div style="padding:10px 24px 30px">
+      <button class="sim" data-act="reset">Reset data uji coba</button>
+    </div>`, 'profil');
 }
 
 
@@ -575,7 +637,7 @@ function render() {
 
 addEventListener('hashchange', () => {
   closeModal();
-  refresh().then(render);
+  render();
 });
 
 
@@ -611,6 +673,10 @@ const shot = (file, max = 800) => new Promise(res => {
 
   fr.readAsDataURL(file);
 });
+
+function notify(owner, text, link) {
+  db.notifs.push({ id: uid(), owner, text, read: false, link });
+}
 
 function replyModal(parent) {
   replyTo = parent || null;
@@ -668,10 +734,9 @@ document.addEventListener('click', async e => {
 
   if (a === 'kode') {
     const em = $('#email').value.trim().toLowerCase();
-    const r = await api('checkEmail', { email: em });
-    if (!r.ok) return fail(r);
-    if (!r.exists) return showErr('Email belum terdaftar. Periksa lagi atau daftar akun baru.');
-
+    if (!db.users.some(x => x.email === em)) {
+      return showErr('Email belum terdaftar. Periksa lagi atau daftar akun baru.');
+    }
     $('#err').hidden = true;
     return toast('Kode verifikasi terkirim. (Uji coba: ' + DEMO_CODE + ')');
   }
@@ -689,7 +754,8 @@ document.addEventListener('click', async e => {
   }
 
   if (a === 'doLogout') {
-    await api('logout');
+    localStorage.removeItem(SKEY);
+    sessionStorage.removeItem(SKEY);
     closeModal();
     return go('#/login');
   }
@@ -712,9 +778,10 @@ document.addEventListener('click', async e => {
   if (a === 'like') {
     e.stopPropagation();
 
-    const r = await api('likePost', { id });
-    if (!r.ok) return fail(r);
-    await refresh();
+    const p = db.posts.find(x => x.id === id);
+    const i = p.likes.indexOf(u.email);
+    i < 0 ? p.likes.push(u.email) : p.likes.splice(i, 1);
+    save();
 
     if (location.hash.startsWith('#/post')) return render();
 
@@ -723,9 +790,10 @@ document.addEventListener('click', async e => {
   }
 
   if (a === 'likeR') {
-    const r = await api('likeReply', { id });
-    if (!r.ok) return fail(r);
-    await refresh();
+    const r = db.posts.find(x => x.id === t.dataset.post).replies.find(x => x.id === id);
+    const i = r.likes.indexOf(u.email);
+    i < 0 ? r.likes.push(u.email) : r.likes.splice(i, 1);
+    save();
     return render();
   }
 
@@ -736,14 +804,14 @@ document.addEventListener('click', async e => {
     const v = $('#rtxt').value.trim();
     if (!v) return toast('Tulis balasanmu dulu.');
 
-    const r = await api('createReply', {
-      post: location.hash.split('/')[2],
-      text: v,
-      parent: replyTo
-    });
-    if (!r.ok) return fail(r);
+    const p = db.posts.find(x => x.id === location.hash.split('/')[2]);
+    p.replies.push({ id: uid(), by: u.email, name: u.name, text: v, likes: [], parent: replyTo });
 
-    await refresh();
+    if (p.by !== u.email && p.by !== 'x') {
+      notify(p.by, 'Balasan baru di postinganmu', '#/post/' + p.id);
+    }
+
+    save();
     closeModal();
     render();
     return toast('Balasan terkirim.');
@@ -752,16 +820,17 @@ document.addEventListener('click', async e => {
   /* --- notifikasi --- */
   if (a === 'notif') {
     const n = db.notifs.find(x => x.id === id);
-    await api('readNotif', { id });
-    return go(n && n.link && n.link.startsWith('#/post') ? n.link : '#/profil');
+    n.read = true;
+    save();
+    return go(n.link && n.link.startsWith('#/post') ? n.link : '#/profil');
   }
 
   /* --- status & hapus pengaduan --- */
   if (a === 'sim') {
-    const r = await api('advanceStatus', { id });
-    if (!r.ok) return fail(r);
-
-    await refresh();
+    const c = db.complaints.find(x => x.id === id);
+    c.status++;
+    notify(u.email, `Status pengaduan ${c.ticket} Anda berubah: ${STATUS[c.status]}`, '#/profil');
+    save();
     render();
     return toast('Status diperbarui. Cek ikon lonceng.');
   }
@@ -778,10 +847,8 @@ document.addEventListener('click', async e => {
   }
 
   if (a === 'doDel') {
-    const r = await api('deleteComplaint', { id });
-    if (!r.ok) return fail(r);
-
-    await refresh();
+    db.complaints = db.complaints.filter(c => c.id !== id);
+    save();
     closeModal();
     render();
     return toast('Pengaduan dihapus.');
@@ -805,10 +872,19 @@ document.addEventListener('click', async e => {
     const v = $('#nn').value.trim();
     if (!v) return;
 
-    const r = await api('rename', { name: v });
-    if (!r.ok) return fail(r);
+    db.complaints.forEach(c => {
+      if (c.by === u.email) c.name = v;
+    });
 
-    await refresh();
+    db.posts.forEach(p => {
+      if (p.by === u.email) p.name = v;
+      p.replies.forEach(r => {
+        if (r.by === u.email) r.name = v;
+      });
+    });
+
+    u.name = v;
+    save();
     closeModal();
     return render();
   }
@@ -828,13 +904,22 @@ document.addEventListener('click', async e => {
   }
 
   if (a === 'doDelPhoto') {
-    const r = await api('deletePhoto');
-    if (!r.ok) return fail(r);
-
-    await refresh();
+    delete u.photo;
+    save();
     closeModal();
     render();
     return toast('Foto profil dihapus.');
+  }
+
+  /* --- reset data uji coba --- */
+  if (a === 'reset') {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(SKEY);
+    sessionStorage.removeItem(SKEY);
+    db = seed();
+    go('#/login');
+    render();
+    return toast('Data uji coba direset.');
   }
 });
 
@@ -871,10 +956,9 @@ document.addEventListener('change', async e => {
     const f = e.target.files[0];
     if (!f) return;
 
-    const r = await api('setPhoto', { photo: await shot(f, 400) });
-    if (!r.ok) return fail(r);
-
-    await refresh();
+    const u = me();
+    u.photo = await shot(f, 400);
+    save();
     render();
     toast('Foto profil diperbarui.');
   }
@@ -889,7 +973,7 @@ document.addEventListener('change', async e => {
 /* ==========================================================================
    13. Event: submit form
    ========================================================================== */
-document.addEventListener('submit', async e => {
+document.addEventListener('submit', e => {
   e.preventDefault();
 
   const f = e.target.dataset.form;
@@ -897,15 +981,13 @@ document.addEventListener('submit', async e => {
 
   /* --- login --- */
   if (f === 'login') {
+    const u = db.users.find(x => x.email === v('email').toLowerCase());
+
     if (!v('email') || !v('pass')) return showErr('Isi email dan kata sandi dulu.');
+    if (!u || u.pass !== v('pass')) return showErr('Email atau kata sandi belum cocok. Coba lagi.');
 
-    const r = await api('login', {
-      email: v('email'),
-      pass: v('pass'),
-      remember: $('#rem').checked
-    });
-    if (!r.ok) return showErr(r.error);
-
+    const store = $('#rem').checked ? localStorage : sessionStorage;
+    store.setItem(SKEY, u.email);
     return go('#/pengaduan');
   }
 
@@ -917,23 +999,26 @@ document.addEventListener('submit', async e => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return showErr('Format email belum benar.');
     if (v('pass').length < 8) return showErr('Kata sandi minimal 8 karakter.');
     if (!$('#agree').checked) return showErr('Centang Syarat dan Ketentuan untuk melanjutkan.');
+    if (db.users.some(x => x.email === em)) return showErr('Email ini sudah terdaftar. Silakan masuk.');
 
-    const r = await api('register', { user: v('user'), email: em, pass: v('pass') });
-    if (!r.ok) return showErr(r.error);
-
+    db.users.push({ email: em, pass: v('pass'), name: v('user') });
+    save();
     draft = {};
+    sessionStorage.setItem(SKEY, em);
     toast('Akun berhasil dibuat.');
     return go('#/pengaduan');
   }
 
   /* --- lupa kata sandi --- */
   if (f === 'lupa') {
-    const r = await api('resetPassword', {
-      email: v('email'),
-      code: v('code'),
-      pass: v('pass')
-    });
-    if (!r.ok) return showErr(r.error);
+    const u = db.users.find(x => x.email === v('email').toLowerCase());
+
+    if (!u) return showErr('Email belum terdaftar.');
+    if (v('code') !== DEMO_CODE) return showErr('Kode verifikasi belum benar.');
+    if (v('pass').length < 8) return showErr('Kata sandi baru minimal 8 karakter.');
+
+    u.pass = v('pass');
+    save();
 
     modal(`
       <div class="mb ok">
@@ -949,6 +1034,7 @@ document.addEventListener('submit', async e => {
 
   /* --- buat pengaduan --- */
   if (f === 'aduan') {
+    const u = me();
     const anon = $('#anon').checked;
 
     if (!anon && !v('nama')) return showErr('Isi nama atau pilih Anonim.');
@@ -956,31 +1042,38 @@ document.addEventListener('submit', async e => {
     if (!v('isi')) return showErr('Jelaskan apa yang terjadi di Isi Aduan.');
     if (!v('pub')) return showErr('Pilih metode publikasi.');
 
-    const pub = v('pub');
-    const r = await api('createComplaint', {
-      anon,
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const tk = `SPK01-${p(d.getDate())}${p(d.getMonth() + 1)}${String(d.getFullYear()).slice(2)}`;
+
+    db.complaints.unshift({
+      id: uid(),
+      ticket: tk,
+      by: u.email,
       name: v('nama'),
+      anon,
       cat: v('cat'),
       text: v('isi'),
-      pub,
+      photos,
+      pub: v('pub'),
       loc: v('loc'),
-      photos
+      status: 0
     });
-    if (!r.ok) return showErr(r.error);
+    save();
 
-    toast(pub === 'publik'
+    toast(v('pub') === 'publik'
       ? 'Pengaduan terkirim.'
       : 'Pengaduan terkirim secara privat. Pantau di Profil.');
-    return go(pub === 'publik' ? '#/pengaduan' : '#/profil');
+    return go(v('pub') === 'publik' ? '#/pengaduan' : '#/profil');
   }
 
   /* --- posting diskusi --- */
   if (f === 'post') {
     if (!v('isi')) return showErr('Tulis sesuatu dulu sebelum posting.');
 
-    const r = await api('createPost', { text: v('isi') });
-    if (!r.ok) return showErr(r.error);
-
+    const u = me();
+    db.posts.unshift({ id: uid(), by: u.email, name: u.name, text: v('isi'), likes: [], replies: [] });
+    save();
     toast('Postingan terkirim.');
     return go('#/diskusi');
   }
@@ -990,7 +1083,5 @@ document.addEventListener('submit', async e => {
 /* ==========================================================================
    14. Mulai
    ========================================================================== */
-refresh().then(() => {
-  if (location.hash) render();
-  else go('#/login');
-});
+if (!location.hash) location.hash = '#/login';
+render();
