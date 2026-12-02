@@ -249,7 +249,7 @@ function actionLogin(array $in): void
     $pass = str($in, 'pass');
 
     if ($email === '' || $pass === '') {
-        fail('Isi email kampus dan kata sandi dulu.');
+        fail('Isi email dan kata sandi dulu.');
     }
 
     $user = one('SELECT id, password_hash FROM users WHERE email = ?', [$email]);
@@ -273,8 +273,8 @@ function actionRegister(array $in): void
     if (mb_strlen($name) > 40) {
         fail('Username maksimal 40 karakter.');
     }
-    if (strlen($email) > 120 || !preg_match('/^[^\s@]+@[^\s@]+\.ac\.id$/', $email)) {
-        fail('Gunakan email kampus berakhiran .ac.id.');
+    if (strlen($email) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        fail('Format email belum benar.');
     }
     if (strlen($pass) < 8) {
         fail('Kata sandi minimal 8 karakter.');
