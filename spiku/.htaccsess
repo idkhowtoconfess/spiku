@@ -1,0 +1,5 @@
+# Folder ini hanya untuk gambar: jangan pernah jalankan script di sini
+Options -Indexes
+<FilesMatch "\.(php|phtml|php[0-9]|phar)$">
+  Require all denied
+</FilesMatch>

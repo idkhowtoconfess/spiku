@@ -1,0 +1,1098 @@
+/* ==========================================================================
+   Spiku - style.css (versi mobile)
+   Daftar isi:
+   1. Variabel & reset
+   2. Kerangka aplikasi
+   3. Logo
+   4. Header (hero) & pencarian
+   5. Board (pengaduan & diskusi)
+   6. Form
+   7. Halaman auth (login, daftar, lupa)
+   8. Profil & notifikasi
+   9. Drawer / menu samping
+   10. Modal & toast
+   11. Desktop (sidebar tetap + konten di kanan)
+   ========================================================================== */
+
+
+/* ---------- 1. Variabel & reset ---------- */
+:root {
+  --blue: #1D4ED8;
+  --navy: #14225A;
+  --yellow: #FDB333;
+  --bg: #F2F2F2;
+  --line: #C4C4C4;
+  --ink: #000;
+  --mute: #555;
+  --red: #B3261E;
+  --green: #00522C;
+  --r: 12px;
+
+  /* Area aman (notch & bar gesture). Nilainya 0 di perangkat tanpa notch. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Jost', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+  overscroll-behavior: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+
+svg.lucide {
+  width: 1.3em;
+  height: 1.3em;
+  stroke-width: 2;
+}
+
+.ib:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+
+/* ---------- 2. Kerangka aplikasi ---------- */
+#app {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+
+.shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Tombol ikon (min. 44px supaya nyaman disentuh) */
+.ib {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  border-radius: 50%;
+  position: relative;
+}
+
+
+/* ---------- 3. Logo (PNG) ---------- */
+.hl,
+.auth img,
+.drawer img {
+  display: block;
+  width: auto;
+  max-width: 80%;
+  object-fit: contain;
+}
+
+.hl {
+  height: 30px;
+}
+
+.auth img {
+  width: 200px;
+  height: 68px;
+  max-width: 100%;
+  object-fit: cover;          /* ganti ke "contain" kalau PNG sudah di-crop rapat */
+  object-position: left center;
+  align-self: flex-start;
+  margin-bottom: 28px;
+}
+
+.drawer img {
+  height: 64px;
+  align-self: flex-start;
+}
+
+
+/* ---------- 4. Header (hero) & pencarian ---------- */
+.hero {
+  background: linear-gradient(#1b2a6b, #2749b8 55%, var(--bg));
+  padding: calc(14px + var(--safe-top)) 20px 26px;
+  color: #fff;
+}
+
+.hero.plain {
+  padding-bottom: 70px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dot {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 11px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}
+
+.search {
+  margin-top: 14px;
+  background: #fff;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 46px;
+  color: #000;
+  box-shadow: 0 6px 16px #0002;
+}
+
+.search input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head h1 {
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.add span {
+  width: 40px;
+  height: 40px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(18px + var(--safe-top)) 16px 4px;
+  font-weight: 600;
+  font-size: 19px;
+}
+
+
+/* ---------- 5. Board (pengaduan & diskusi) ---------- */
+.pg {
+  padding: 10px 24px 30px;
+}
+
+.pg h1 {
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 600;
+  margin: 12px 0 18px;
+}
+
+/* Pengaduan */
+.item {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 12px;
+  color: #fff;
+  background: #777;
+}
+
+.b1 {
+  background: var(--yellow);
+  color: #3a2a00;
+}
+
+.b2 {
+  background: var(--green);
+}
+
+.ttl {
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.more {
+  font-style: italic;
+  font-weight: 600;
+  text-decoration: underline;
+  color: var(--navy);
+  background: none;
+}
+
+.imgs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.imgs div,
+.imgs img {
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+  background: #777;
+  object-fit: cover;
+  width: 100%;
+}
+
+.meta {
+  font-size: 14px;
+  color: var(--mute);
+  margin-top: 6px;
+}
+
+.empty {
+  padding: 50px 30px;
+  text-align: center;
+  color: var(--mute);
+}
+
+/* Diskusi */
+.post {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.pu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 19px;
+}
+
+.av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.av svg {
+  width: 26px;
+  height: 26px;
+}
+
+.pt {
+  margin: 12px 0;
+  font-size: 18px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.act {
+  display: flex;
+  gap: 26px;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.act button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.act .on {
+  color: var(--blue);
+}
+
+.reply-bar {
+  margin: 18px 0 6px;
+  width: 100%;
+  background: #777;
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  font-size: 17px;
+}
+
+.lbl {
+  color: #2b4a72;
+  font-weight: 500;
+  margin: 14px 0 8px;
+}
+
+.rp {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.rp .rb {
+  flex: 1;
+}
+
+.rp .rb b {
+  font-size: 18px;
+}
+
+.rp .rb p {
+  margin: 2px 0 6px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.sub {
+  margin-left: 34px;
+}
+
+.link {
+  color: var(--blue);
+  font-weight: 500;
+  margin: 4px 0 0 34px;
+}
+
+
+/* ---------- 6. Form ---------- */
+.f {
+  margin-bottom: 14px;
+}
+
+.f label {
+  display: block;
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.f label i {
+  color: #d00;
+  font-style: normal;
+}
+
+.in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1.5px solid #777;
+  border-radius: var(--r);
+  padding: 0 14px;
+  height: 52px;
+  color: var(--mute);
+}
+
+.in input,
+.in select {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  height: 100%;
+  min-width: 0;
+  color: #000;
+  font-size: 17px; /* >= 16px agar iOS tidak auto-zoom saat input difokuskan */
+}
+
+.in:focus-within {
+  border-color: var(--blue);
+}
+
+.in.ta {
+  height: auto;
+  align-items: flex-start;
+  padding: 12px 14px;
+}
+
+.in textarea {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  min-height: 130px;
+  background: none;
+  font-size: 17px;
+}
+
+.mini {
+  background: var(--blue);
+  color: #fff;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  line-height: 1.1;
+}
+
+.btn {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--r);
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  font-size: 20px;
+  margin-top: 8px;
+}
+
+.btn.red {
+  background: var(--red);
+}
+
+.btn:active {
+  filter: brightness(.9);
+}
+
+.chk {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 6px 0 14px;
+  font-size: 17px;
+}
+
+.chk input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+  margin-top: 1px;
+  flex: none;
+}
+
+.chk a,
+.lnk {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.up {
+  border: 2px dashed #000;
+  border-radius: var(--r);
+  background: #fff;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.up svg {
+  width: 34px;
+  height: 34px;
+}
+
+.prev {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.prev img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.err {
+  color: var(--red);
+  font-size: 15px;
+  margin: -6px 0 12px;
+}
+
+
+/* ---------- 7. Halaman auth (login, daftar, lupa) ---------- */
+.auth {
+  padding: calc(50px + var(--safe-top)) 28px calc(30px + var(--safe-bottom));
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100%;
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 60% at 100% 100%, #d4d4d4, transparent),
+    var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Varian dengan jarak atas lebih rapat (halaman syarat & lupa sandi) */
+.auth.tight {
+  padding-top: calc(20px + var(--safe-top));
+}
+
+/* Tombol kembali di dalam .auth: jarak atas sudah ditangani padding .auth */
+.auth .back {
+  padding-top: 18px;
+}
+
+.auth h1 {
+  font-size: 42px;
+  line-height: 1.05;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.auth .sub2 {
+  color: var(--mute);
+  font-size: 19px;
+  margin-bottom: 26px;
+  max-width: 340px;
+}
+
+.auth .foot {
+  margin-top: auto;
+  padding-top: 30px;
+  text-align: center;
+  color: var(--mute);
+  font-size: 18px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 0 18px;
+  font-size: 17px;
+}
+
+.row label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+}
+
+.note {
+  display: flex;
+  gap: 10px;
+  background: #f7f7f7;
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--mute);
+  font-size: 16px;
+  margin-top: 18px;
+}
+
+.note svg {
+  color: var(--blue);
+  flex: none;
+}
+
+.terms {
+  background: #fff;
+  border: 1.5px solid #777;
+  border-radius: var(--r);
+  padding: 20px 22px;
+  min-height: 300px;
+  text-align: justify;
+  margin-bottom: 16px;
+}
+
+
+/* ---------- 8. Profil & notifikasi ---------- */
+.prof {
+  padding: 0 24px 20px;
+  margin-top: -40px;
+}
+
+.avb {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.avb svg {
+  width: 100px;
+  height: 100px;
+  stroke-width: 1.6;
+}
+
+.avb img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avb .edit {
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #000;
+  display: grid;
+  place-items: center;
+}
+
+.avb .edit svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 34px;
+  font-weight: 600;
+  margin: 12px 0 18px;
+}
+
+.sec {
+  border-top: 1px solid var(--line);
+  padding: 16px 24px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 18px;
+}
+
+.card {
+  background: #d9d9d9;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 24px 12px;
+}
+
+.card .t {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.card .t button {
+  color: var(--red);
+}
+
+.pbar {
+  height: 3px;
+  background: #000;
+  margin: 20px 6px 8px;
+  position: relative;
+  border-radius: 2px;
+}
+
+.pbar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--green);
+}
+
+.pbar b {
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.pbar b.on {
+  background: var(--green);
+}
+
+.pl {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.sim {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.nt {
+  padding: 18px 24px;
+  border-bottom: 1px solid #bbb;
+  background: #d9d9d9;
+  font-weight: 600;
+  font-size: 18px;
+  width: 100%;
+  text-align: left;
+  display: block;
+}
+
+.nt.read {
+  background: var(--bg);
+  font-weight: 500;
+}
+
+
+/* ---------- 9. Drawer / menu samping ---------- */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: #0006;
+  opacity: 0;
+  pointer-events: none;
+  transition: .25s;
+  z-index: 20;
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 78%;
+  max-width: 320px;
+  background: var(--bg);
+  z-index: 21;
+  transform: translateX(-102%);
+  transition: transform .25s;
+  padding: calc(60px + var(--safe-top)) 28px calc(30px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.shell.open .scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shell.open .drawer {
+  transform: none;
+}
+
+.drawer p {
+  color: var(--mute);
+  font-size: 16px;
+  margin: 8px 0 34px;
+  max-width: 200px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 600;
+  font-size: 21px;
+  padding: 12px 0;
+  text-align: left;
+  line-height: 1.15;
+  border-radius: 8px;
+}
+
+.nav.cur {
+  color: var(--blue);
+}
+
+.drawer .btn {
+  margin-top: auto;
+}
+
+
+/* ---------- 10. Modal & toast ---------- */
+#modal:not(:empty) {
+  position: fixed;
+  inset: 0;
+  background: #0007;
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+}
+
+.mb {
+  background: #fff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 340px;
+  padding: 34px 24px 24px;
+  text-align: center;
+  border: 2px solid #777;
+}
+
+.mb h2 {
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 28px;
+}
+
+.mb .two {
+  display: flex;
+  justify-content: space-around;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.mb.ok {
+  background: var(--navy);
+  color: #fff;
+  border: 0;
+  padding: 44px 24px;
+}
+
+.mb.ok svg {
+  width: 80px;
+  height: 80px;
+  background: #fff;
+  color: var(--navy);
+  border-radius: 24px;
+  padding: 16px;
+  margin-bottom: 22px;
+}
+
+.mb.dark {
+  background: #444;
+  color: #fff;
+  text-align: left;
+  border: 0;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mb.dark textarea {
+  flex: 1;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  font-size: 22px;
+  resize: none;
+  margin-top: 12px;
+  min-height: 110px;
+}
+
+.mb.dark .send {
+  color: var(--yellow);
+  align-self: flex-end;
+}
+
+.mb.dark svg {
+  width: 28px;
+  height: 28px;
+}
+
+.mb input.nm {
+  width: 100%;
+  border: 1.5px solid #777;
+  border-radius: var(--r);
+  height: 50px;
+  padding: 0 14px;
+  font-size: 18px;
+  margin-bottom: 18px;
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + var(--safe-bottom));
+  transform: translateX(-50%);
+  background: #222;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 16px;
+  z-index: 60;
+  opacity: 0;
+  transition: .25s;
+  pointer-events: none;
+  max-width: 90%;
+  text-align: center;
+}
+
+#toast.show {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+
+/* ---------- 11. Desktop (sidebar tetap + konten di kanan) ---------- */
+/* Layar >= 768px: menu samping selalu terlihat, konten di sebelah kanan. */
+@media (min-width: 768px) {
+  body {
+    background: #d9dce3;
+  }
+
+  #app {
+    max-width: 1100px;
+    box-shadow: 0 0 40px #0002;
+  }
+
+  /* Kerangka jadi dua kolom: sidebar | konten */
+  .shell {
+    flex-direction: row;
+  }
+
+  .scroll {
+    padding-bottom: 0;
+  }
+
+  /* Drawer jadi sidebar tetap */
+  .drawer {
+    position: static;
+    order: -1;
+    flex: none;
+    width: 280px;
+    max-width: none;
+    transform: none;
+    transition: none;
+    padding: 40px 28px 30px;
+    background: #fff;
+    border-right: 1px solid var(--line);
+  }
+
+  .drawer img {
+    height: 80px;
+  }
+
+  .scrim,
+  .shell.open .scrim {
+    display: none;
+  }
+
+  /* Tombol menu & logo header tidak perlu: sudah ada di sidebar */
+  .bar [data-act="menu"],
+  .hl {
+    display: none;
+  }
+
+  .bar {
+    justify-content: flex-end;
+  }
+
+  .hero {
+    padding-top: 14px;
+  }
+
+  .back {
+    padding-top: 18px;
+  }
+
+  /* Halaman auth: kartu di tengah layar */
+  .auth {
+    padding-top: 60px;
+    background: none;
+  }
+
+  .auth.tight {
+    padding-top: 40px;
+  }
+
+  .auth img {
+    width: 240px;
+    height: 82px;
+  }
+}
